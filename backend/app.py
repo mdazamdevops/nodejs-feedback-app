@@ -1,26 +1,25 @@
-from flask import Flask, request, jsonify
+import logging
+from flask import Flask, request
 from flask_cors import CORS
 
 app = Flask(__name__)
-CORS(app)  # Allow cross-origin requests
+CORS(app)
 
-# In-memory feedback storage
-feedback_list = []
+logging.basicConfig(level=logging.INFO)
 
-# POST: Submit feedback
-@app.route('/feedback', methods=['POST'])
+@app.route('/submit', methods=['POST'])
 def receive_feedback():
-    data = request.json
-    if not data or not data.get('name') or not data.get('message'):
-        return jsonify({"error": "Invalid input"}), 400
+    data = request.get_json()
+    app.logger.info(f"Raw JSON received: {data}")
+    if not data:
+        return {'status': 'error', 'message': 'No JSON received'}, 400
 
-    feedback_list.append(data)
-    return jsonify({"message": "Feedback received", "data": data}), 200
+    name = data.get('name')
+    email = data.get('email')
+    message = data.get('message')
 
-# GET: Return all feedback
-@app.route('/feedback', methods=['GET'])
-def get_feedback():
-    return jsonify(feedback_list), 200
+    app.logger.info(f"📩 Feedback received from {name} ({email}): {message}")
+    return {'status': 'success'}, 200
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)  # Updated to work in Docker
+    app.run(host='0.0.0.0', port=5000)
